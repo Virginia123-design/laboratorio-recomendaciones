@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratorio de recomendaciones</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f5f1;--fg:#1c2321;--mut:#66706c;--card:#fff;--bd:#dcdad2;--ac:#0b6b5c;--acfg:#fff;--hl:#e6f2ee}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121615;--fg:#e8ece9;--mut:#93a09a;--card:#1a201e;--bd:#2c3532;--ac:#4cc3ab;--acfg:#08201b;--hl:#1b2e29}}
+:root[data-theme="dark"]{--bg:#121615;--fg:#e8ece9;--mut:#93a09a;--card:#1a201e;--bd:#2c3532;--ac:#4cc3ab;--acfg:#08201b;--hl:#1b2e29}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Georgia,"Iowan Old Style",serif}
+h1,h2,h3,button,input,textarea,.ui{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 16px;max-width:60ch}
+nav{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+button{cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:8px 14px;border-radius:8px;font-size:.9rem}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button.on,button.pri{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);font-size:.95rem}
+textarea{min-height:130px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.card .em{font-size:2rem}
+.card h3{margin:4px 0 2px;font-size:.95rem}
+.meta{color:var(--mut);font-size:.82rem}
+.row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.row button{padding:5px 9px;font-size:.8rem}
+.sel{background:var(--hl);border:1px solid var(--ac);border-radius:10px;padding:12px 14px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
+.stat b{display:block;font:600 1.6rem system-ui,sans-serif}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+ul{margin:0;padding-left:18px}li{margin:3px 0}
+.bar{height:8px;background:var(--ac);border-radius:4px;margin:2px 0 8px}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}td,th{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.rec{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--bd)}
+.empty{color:var(--mut);font-style:italic}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Laboratorio de recomendaciones</h1>
+<p class="sub">Tienda de prueba con seguimiento de eventos. Navega, busca, mira productos y compra: el panel aprende de tu comportamiento y recomienda.</p>
+<nav class="ui" id="nav"></nav>
+<section id="v"></section>
+</main>
+<script>
+/* ---- 1. CATÁLOGO: cambia esta lista para probar otro sector ---- */
+const CAT=[
+{id:1,n:"Zapatillas trail",c:"Deporte",t:["running","montaña","calzado"],p:89,e:"👟",pop:9},
+{id:2,n:"Reloj GPS",c:"Deporte",t:["running","tecnología","salud"],p:199,e:"⌚",pop:7},
+{id:3,n:"Mochila 20L",c:"Deporte",t:["montaña","viaje"],p:45,e:"🎒",pop:6},
+{id:4,n:"Auriculares inalámbricos",c:"Tecnología",t:["audio","tecnología","running"],p:79,e:"🎧",pop:10},
+{id:5,n:"Portátil ligero",c:"Tecnología",t:["tecnología","trabajo"],p:749,e:"💻",pop:5},
+{id:6,n:"Teclado mecánico",c:"Tecnología",t:["trabajo","tecnología"],p:95,e:"⌨️",pop:4},
+{id:7,n:"Cafetera italiana",c:"Hogar",t:["café","cocina"],p:24,e:"☕",pop:8},
+{id:8,n:"Molinillo de café",c:"Hogar",t:["café","cocina"],p:39,e:"⚙️",pop:5},
+{id:9,n:"Set de cuchillos",c:"Hogar",t:["cocina"],p:59,e:"🔪",pop:6},
+{id:10,n:"Novela de misterio",c:"Libros",t:["lectura","ficción"],p:14,e:"📕",pop:7},
+{id:11,n:"Guía de rutas Pirineos",c:"Libros",t:["montaña","viaje","lectura"],p:19,e:"🗺️",pop:3},
+{id:12,n:"Curso de Python",c:"Formación",t:["tecnología","trabajo","lectura"],p:49,e:"🐍",pop:6}];
+const W={vista:1,busqueda:1.5,carrito:3,compra:5};
+const KEY="reclab:v1";
+let ev=[],tab="tienda",q="",sel=null,armed=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const prod=id=>CAT.find(x=>x.id===id);
+function load(){try{ev=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){ev=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(ev))}catch(e){}}
+function log(type,item,extra){ev.push(Object.assign({t:Date.now(),type,item:item||null},extra||{}));save();render()}
+function matches(text){const k=text.toLowerCase().split(/\s+/).filter(Boolean);
+ return CAT.filter(p=>k.every(w=>(p.n+" "+p.c+" "+p.t.join(" ")).toLowerCase().includes(w)))}
+
+/* ---- 2. PERFIL Y MOTOR DE RECOMENDACIÓN ---- */
+function profile(){
+ const cat={},tag={},seen=new Set(),bought=new Set(),searches={};let visits=0;
+ const bump=(p,w)=>{cat[p.c]=(cat[p.c]||0)+w;p.t.forEach(t=>tag[t]=(tag[t]||0)+w)};
+ ev.forEach(e=>{
+  if(e.type==="visita")visits++;
+  else if(e.type==="busqueda"){searches[e.q]=(searches[e.q]||0)+1;matches(e.q).forEach(p=>bump(p,W.busqueda/2))}
+  else{const p=prod(e.item);if(!p)return;bump(p,W[e.type]||0);
+   if(e.type==="compra")bought.add(p.id);else seen.add(p.id)}});
+ const pending=[...seen].filter(i=>!bought.has(i)).map(prod);
+ const recs=CAT.filter(p=>!bought.has(p.id)).map(p=>{
+  const ca=cat[p.c]||0,ta=p.t.reduce((s,t)=>s+(tag[t]||0),0)*.5,rt=seen.has(p.id)?2:0;
+  const score=ca+ta+rt+p.pop*.05;let why="Popular entre los clientes";
+  if(ca+ta+rt>0){const bt=p.t.filter(t=>tag[t]).sort((a,b)=>tag[b]-tag[a])[0];
+   why=rt&&ca+ta<=rt?"Lo viste pero no lo compraste":bt?"Te interesa «"+bt+"»":"Te interesa "+p.c}
+  return{p,score,why}}).sort((a,b)=>b.score-a.score);
+ return{cat,tag,bought:[...bought].map(prod),searches,visits,pending,recs,nEv:ev.length}}
+
+/* ---- 3. VISTAS ---- */
+function shop(){
+ const list=q.trim()?matches(q):CAT;
+ let h='<input id="q" class="ui" placeholder="Buscar: café, running, montaña…" value="'+esc(q)+'"><div class="tools"><button class="pri" id="go">Buscar</button></div>';
+ if(sel){const p=prod(sel);h+='<div class="sel ui"><b>'+p.e+" "+esc(p.n)+"</b> · "+p.p+" € · "+esc(p.c)+'<div class="meta">Etiquetas: '+p.t.join(", ")+"</div></div>"}
+ h+='<div class="grid">'+list.map(p=>'<div class="card"><div class="em">'+p.e+"</div><h3>"+esc(p.n)+'</h3><div class="meta">'+esc(p.c)+" · "+p.p+' €</div><div class="row"><button data-a="vista" data-i="'+p.id+'">Ver</button><button data-a="carrito" data-i="'+p.id+'">Carrito</button><button class="pri" data-a="compra" data-i="'+p.id+'">Comprar</button></div></div>').join("")+"</div>";
+ if(!list.length)h+='<p class="empty">Sin resultados para esa búsqueda. Prueba con otra palabra.</p>';
+ return h}
+function dash(){
+ const P=profile();
+ const st=[["Visitas",P.visits],["Búsquedas",ev.filter(e=>e.type==="busqueda").length],["Vistas",ev.filter(e=>e.type==="vista").length],["Compras",ev.filter(e=>e.type==="compra").length]];
+ let h='<div class="stats">'+st.map(s=>'<div class="card stat ui"><b>'+s[1]+'</b><span class="meta">'+s[0]+"</span></div>").join("")+"</div>";
+ if(!P.nEv)return h+'<p class="empty">Aún no hay datos. Interactúa en la pestaña Tienda o carga datos de ejemplo en Datos.</p>';
+ const li=a=>a.length?"<ul>"+a.join("")+"</ul>":'<p class="empty">Nada todavía.</p>';
+ const mx=Math.max(1,...Object.values(P.cat));
+ h+='<div class="cols">';
+ h+='<div class="card"><h2>Recomendaciones</h2>'+P.recs.slice(0,5).map(r=>'<div class="rec ui"><span>'+r.p.e+"</span><span><b>"+esc(r.p.n)+'</b><br><span class="meta">'+esc(r.why)+" · puntuación "+r.score.toFixed(1)+"</span></span></div>").join("")+"</div>";
+ h+='<div class="card"><h2>Vistos pero no comprados</h2>'+li(P.pending.map(p=>"<li>"+p.e+" "+esc(p.n)+"</li>"))+"</div>";
+ h+='<div class="card"><h2>Historial de compras</h2>'+li(P.bought.map(p=>"<li>"+p.e+" "+esc(p.n)+" ("+p.p+" €)</li>"))+"</div>";
+ h+='<div class="card"><h2>Búsquedas habituales</h2>'+li(Object.entries(P.searches).sort((a,b)=>b[1]-a[1]).map(([k,v])=>"<li>"+esc(k)+" ×"+v+"</li>"))+"</div>";
+ h+='<div class="card"><h2>Afinidad por categoría</h2>'+Object.entries(P.cat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="ui meta">'+esc(k)+'</div><div class="bar" style="width:'+Math.round(v/mx*100)+'%"></div>').join("")+"</div>";
+ return h+"</div>"}
+function data(){
+ const rows=ev.slice(-40).reverse().map(e=>"<tr><td>"+new Date(e.t).toLocaleString("es-ES")+"</td><td>"+e.type+"</td><td>"+esc(e.q||(prod(e.item)||{}).n||"")+"</td></tr>").join("");
+ return '<div class="tools ui"><button id="demo">Cargar datos de ejemplo</button><button id="reset">'+(armed?"Confirmar borrado":"Borrar todo")+'</button></div><h2>Registro de eventos ('+ev.length+')</h2><div class="tbl card"><table><tr><th>Fecha</th><th>Evento</th><th>Detalle</th></tr>'+(rows||'<tr><td colspan="3" class="empty">Sin eventos</td></tr>')+'</table></div><h2 style="margin-top:18px">Exportar / importar JSON</h2><textarea id="js" spellcheck="false">'+esc(JSON.stringify(ev))+'</textarea><div class="tools ui"><button id="imp">Importar JSON</button></div>'}
+
+function render(){
+ $("#nav").innerHTML=[["tienda","Tienda"],["panel","Panel del cliente"],["datos","Datos"]].map(([k,l])=>'<button data-tab="'+k+'" class="'+(tab===k?"on":"")+'">'+l+"</button>").join("");
+ $("#v").innerHTML=tab==="tienda"?shop():tab==="panel"?dash():data();
+ const qi=$("#q");if(qi){qi.onkeydown=e=>{if(e.key==="Enter")doSearch()};$("#go").onclick=doSearch}
+ if(tab==="datos"){$("#demo").onclick=demo;$("#reset").onclick=()=>{if(!armed){armed=true;render();return}armed=false;ev=[];save();render()};
+  $("#imp").onclick=()=>{try{const a=JSON.parse($("#js").value);if(Array.isArray(a)){ev=a;save();render()}}catch(e){$("#js").style.borderColor="#c0392b"}}}}
+function doSearch(){q=$("#q").value;if(q.trim())log("busqueda",null,{q:q.trim().toLowerCase()});else render()}
+function demo(){const d=864e5,n=Date.now();
+ const E=[[6,"visita"],[6,"busqueda",0,{q:"running"}],[6,"vista",1],[6,"vista",2],[5,"vista",4],[5,"carrito",1],[5,"compra",1],[3,"visita"],[3,"busqueda",0,{q:"café"}],[3,"vista",7],[3,"vista",8],[2,"visita"],[2,"vista",2],[2,"busqueda",0,{q:"running"}],[1,"visita"],[1,"vista",4],[1,"compra",4]];
+ E.forEach(([t,type,i,x])=>ev.push(Object.assign({t:n-t*d,type,item:i||null},x||{})));
+ ev.sort((a,b)=>a.t-b.t);save();tab="panel";render()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.tab){tab=b.dataset.tab;armed=false;render()}
+ else if(b.dataset.a){const i=+b.dataset.i;if(b.dataset.a==="vista")sel=i;log(b.dataset.a,i)}});
+load();
+try{if(!sessionStorage.getItem("reclab:s")){sessionStorage.setItem("reclab:s","1");ev.push({t:Date.now(),type:"visita",item:null});save()}}catch(e){}
+render();
+</script>
+</body>
+</html>
